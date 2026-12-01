@@ -1,0 +1,75 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            name: macOS
+          - os: windows-latest
+            name: Windows
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Signal test
+        shell: bash
+        run: |
+          mkdir -p build/test_out
+          if [ -f build/Release/fsk_test.exe ]; then build/Release/fsk_test.exe build/test_out; else build/fsk_test build/test_out; fi
+
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          A="build/LM1_FSK_artefacts/Release"
+          mkdir -p dist
+          cp -R "$A/AU/LM-1 FSK Sync.component" "$A/VST3/LM-1 FSK Sync.vst3" "$A/Standalone/LM-1 FSK Sync.app" dist/
+          # Ad-hoc signature (no Developer ID): required for Apple Silicon to load the binary.
+          for b in dist/*; do codesign --force --deep --sign - "$b"; done
+          cp README.md dist/
+          cd dist && ditto -c -k --keepParent . ../LM1-FSK-Sync-macOS.zip
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $A = "build/LM1_FSK_artefacts/Release"
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item -Recurse "$A/VST3/LM-1 FSK Sync.vst3" dist/
+          Copy-Item "$A/Standalone/LM-1 FSK Sync.exe" dist/
+          Copy-Item README.md dist/
+          Compress-Archive -Path dist/* -DestinationPath LM1-FSK-Sync-Windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LM1-FSK-Sync-${{ matrix.name }}
+          path: LM1-FSK-Sync-*.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: LM1-FSK-Sync-*.zip
