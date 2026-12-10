@@ -2,6 +2,8 @@
 
 A real-time plugin that generates the Linn LM-1 FSK tape-sync tone, phase-locked to your DAW's tempo and song position. It's the plugin version of the [LM-1 FSK Generator](https://github.com/Deftaudio/Luma/tree/main/LM-1%20FSK%20Generator) (`fskgen.py` / `fskgen.html`).
 
+<p align="center"><img src="docs/screenshot.png" width="560" alt="LM-1 FSK Sync plugin window: 120 BPM, DATA state, host sync, with sync source, level, offset, PPQN, leader tone, leader bars and when-stopped controls"></p>
+
 The signal is the same: 48 PPQN, two symbols per pulse (HIGH 2100 Hz, then LOW 1300 Hz), with a phase-continuous sine. The difference is that the symbol is calculated from the host's song position on every sample, so the tone:
 
 - follows tempo changes and tempo ramps,
@@ -70,3 +72,4 @@ GitHub Actions (`.github/workflows/build.yml`) builds macOS and Windows on every
 
 - `fsk_test <dir>` renders the engine like a host would (steady 120 BPM with a leader bar, a 90→150 BPM ramp, and a 2-bar loop) to WAV files, and checks where the leader/data boundary falls.
 - `host_test <plugin> <out.wav>` loads the built VST3 or AU with a simulated DAW transport (stopped, then playing, a jump to bar 3, then a tempo change) and writes the output. Build it with `-DLM1_BUILD_HOST_TEST=ON`.
+- `ui_snapshot docs/screenshot.png` renders the plugin window to the README screenshot. Build it with `-DLM1_BUILD_UI_SNAPSHOT=ON`.

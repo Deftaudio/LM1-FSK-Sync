@@ -1,15 +1,17 @@
 cmake_minimum_required(VERSION 3.22)
 
+# Universal binary on macOS (Apple Silicon + Intel). Both can be overridden on the
+# command line, e.g. -DCMAKE_OSX_DEPLOYMENT_TARGET=10.14 for Mojave (JUCE supports 10.11+;
+# the arm64 slice always requires macOS 11).
+if(CMAKE_HOST_APPLE)
+    set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "macOS architectures")
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
+endif()
+
 project(LM1_FSK VERSION 1.0.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
-# Universal binary on macOS (Apple Silicon + Intel)
-if(APPLE)
-    set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "" FORCE)
-    set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "" FORCE)
-endif()
 
 if(MSVC)
     # Static runtime so the VST3 doesn't need the VC++ redistributable
@@ -82,4 +84,15 @@ if(LM1_BUILD_HOST_TEST)
     if(APPLE)
         target_link_libraries(host_test PRIVATE "-framework CoreAudioKit")
     endif()
+endif()
+
+# Optional: renders the editor to a PNG for the README (docs/screenshot.png).
+option(LM1_BUILD_UI_SNAPSHOT "Build the editor screenshot tool" OFF)
+if(LM1_BUILD_UI_SNAPSHOT)
+    juce_add_console_app(ui_snapshot PRODUCT_NAME "ui_snapshot")
+    target_sources(ui_snapshot PRIVATE tests/ui_snapshot.cpp
+        Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/FskEngine.cpp)
+    target_compile_definitions(ui_snapshot PRIVATE
+        JucePlugin_Name="LM-1 FSK Sync" JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+    target_link_libraries(ui_snapshot PRIVATE juce::juce_audio_utils juce::juce_recommended_config_flags)
 endif()
