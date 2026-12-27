@@ -3,3 +3,6 @@ build-*/
 dist/
 *.zip
 .DS_Store
+# Steinberg SDK: licensed, never commit
+vstsdk*/
+vst_sdk*/

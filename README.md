@@ -17,7 +17,8 @@ Every quarter note starts on a HIGH symbol, so the LM-1 clock lines up with the 
 | Platform | Formats |
 |---|---|
 | macOS 11+ (Universal: Apple Silicon + Intel) | AU, VST3, Standalone |
-| Windows 10/11 x64 | VST3, Standalone |
+| Windows 10/11, 64-bit (`LM1-FSK-Sync-Windows.zip`) | VST3, Standalone |
+| Windows 10/11, 32-bit (`LM1-FSK-Sync-Windows-32bit.zip`), for 32-bit DAWs | VST3, Standalone |
 
 ## Usage
 
@@ -53,7 +54,14 @@ These builds are not notarized (there's no Apple Developer account). They're ad-
 
 **Windows**
 
-Copy `LM-1 FSK Sync.vst3` to `C:\Program Files\Common Files\VST3\` and rescan in your DAW. SmartScreen may warn about the Standalone `.exe`. Click *More info → Run anyway*.
+Pick the zip that matches your **DAW**, not your Windows version: a 32-bit DAW only loads the 32-bit plugin. Windows 10 version 1607 or later is required.
+
+Copy `LM-1 FSK Sync.vst3` to the VST3 folder and rescan in your DAW:
+
+- 64-bit plugin: `C:\Program Files\Common Files\VST3\`
+- 32-bit plugin: `C:\Program Files (x86)\Common Files\VST3\` (on 32-bit Windows: `C:\Program Files\Common Files\VST3\`)
+
+SmartScreen may warn about the Standalone `.exe`. Click *More info → Run anyway*.
 
 ## Building
 
@@ -64,9 +72,11 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ```
 
-The built plugins end up in `build/LM1_FSK_artefacts/Release/`. To use a local JUCE checkout, add `-DJUCE_DIR=/path/to/JUCE`.
+The built plugins end up in `build/LM1_FSK_artefacts/Release/`. To use a local JUCE checkout, add `-DJUCE_DIR=/path/to/JUCE`. For 32-bit Windows, add `-A Win32` to the first command.
 
-GitHub Actions (`.github/workflows/build.yml`) builds macOS and Windows on every push. Pushing a `v*` tag publishes both zips as a GitHub Release, so you don't need a Windows machine.
+VST2 is not distributed here. If you have the VST 2.4 SDK and a Steinberg VST2 licence, add `-DVST2_SDK_DIR=/path/to/vstsdk2.4` to build it yourself.
+
+GitHub Actions (`.github/workflows/build.yml`) builds macOS and Windows (64-bit and 32-bit) on every push. Pushing a `v*` tag publishes the zips as a GitHub Release, so you don't need a Windows machine.
 
 ## Tests
 

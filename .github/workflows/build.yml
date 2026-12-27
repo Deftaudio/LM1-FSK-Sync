@@ -17,12 +17,16 @@ jobs:
             name: macOS
           - os: windows-latest
             name: Windows
+            cmake_args: -A x64
+          - os: windows-latest
+            name: Windows-32bit
+            cmake_args: -A Win32
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Configure
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmake_args }}
 
       - name: Build
         run: cmake --build build --config Release --parallel
@@ -32,6 +36,20 @@ jobs:
         run: |
           mkdir -p build/test_out
           if [ -f build/Release/fsk_test.exe ]; then build/Release/fsk_test.exe build/test_out; else build/fsk_test build/test_out; fi
+
+      - name: Check architecture (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          want=${{ matrix.name == 'Windows-32bit' && '14c' || '8664' }}
+          find build/LM1_FSK_artefacts/Release/VST3 build/LM1_FSK_artefacts/Release/Standalone -type f \( -name '*.vst3' -o -name '*.exe' \) > bins.txt
+          test -s bins.txt
+          while read -r f; do
+            pe=$(od -An -tu4 -j60 -N4 "$f" | tr -d ' ')
+            got=$(od -An -tx2 -j$((pe + 4)) -N2 "$f" | tr -d ' ' | sed 's/^0*//')
+            echo "$f: machine 0x$got"
+            test "$got" = "$want"
+          done < bins.txt
 
       - name: Package (macOS)
         if: runner.os == 'macOS'
@@ -53,7 +71,7 @@ jobs:
           Copy-Item -Recurse "$A/VST3/LM-1 FSK Sync.vst3" dist/
           Copy-Item "$A/Standalone/LM-1 FSK Sync.exe" dist/
           Copy-Item README.md dist/
-          Compress-Archive -Path dist/* -DestinationPath LM1-FSK-Sync-Windows.zip
+          Compress-Archive -Path dist/* -DestinationPath LM1-FSK-Sync-${{ matrix.name }}.zip
 
       - uses: actions/upload-artifact@v4
         with:

@@ -8,7 +8,7 @@ if(CMAKE_HOST_APPLE)
     set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 endif()
 
-project(LM1_FSK VERSION 1.0.0)
+project(LM1_FSK VERSION 1.1.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -31,6 +31,16 @@ else()
     FetchContent_MakeAvailable(JUCE)
 endif()
 
+# Optional VST2 build: -DVST2_SDK_DIR=/path/to/vstsdk2.4 (must contain pluginterfaces/vst2.x).
+# The SDK is Steinberg's licensed code: never commit it, and don't distribute VST2 builds
+# without a Steinberg VST2 licence.
+set(VST2_SDK_DIR "" CACHE PATH "Path to the VST 2.4 SDK (optional)")
+set(LM1_FORMATS ${LM1_FORMATS})
+if(VST2_SDK_DIR)
+    juce_set_vst2_sdk_path("${VST2_SDK_DIR}")
+    list(APPEND LM1_FORMATS VST)
+endif()
+
 juce_add_plugin(LM1_FSK
     COMPANY_NAME "Deftaudio"
     COMPANY_WEBSITE "https://github.com/Deftaudio/Luma"
@@ -47,7 +57,7 @@ juce_add_plugin(LM1_FSK
     COPY_PLUGIN_AFTER_BUILD FALSE
     AU_MAIN_TYPE kAudioUnitType_MusicDevice
     VST3_CATEGORIES Instrument Generator Tools
-    FORMATS AU VST3 Standalone)
+    FORMATS ${LM1_FORMATS})
 
 target_sources(LM1_FSK PRIVATE
     Source/PluginProcessor.cpp
