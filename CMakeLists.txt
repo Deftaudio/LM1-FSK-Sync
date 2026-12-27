@@ -35,7 +35,7 @@ endif()
 # The SDK is Steinberg's licensed code: never commit it, and don't distribute VST2 builds
 # without a Steinberg VST2 licence.
 set(VST2_SDK_DIR "" CACHE PATH "Path to the VST 2.4 SDK (optional)")
-set(LM1_FORMATS ${LM1_FORMATS})
+set(LM1_FORMATS AU VST3 Standalone)
 if(VST2_SDK_DIR)
     juce_set_vst2_sdk_path("${VST2_SDK_DIR}")
     list(APPEND LM1_FORMATS VST)
